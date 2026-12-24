@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pemburu Hutan — Arcade Tembak Burung</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#102016" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Arena Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Atas (Muncul saat bermain) -->
+    <header id="hud" class="hidden">
+      <div class="hud-group">
+        <div class="hud-badge">
+          <span class="label">SKOR</span>
+          <span id="scoreDisplay" class="value">0</span>
+        </div>
+        <div class="hud-badge">
+          <span class="label">REKOR</span>
+          <span id="highScoreDisplay" class="value accent">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="stageDisplay" class="stage-pill">Babak 1 · Pagi</div>
+        <div id="timerDisplay" class="timer-text">32s</div>
+      </div>
+
+      <div class="hud-group right">
+        <div class="hud-badge">
+          <span class="label">NYAWA</span>
+          <span id="livesDisplay" class="value hearts">❤️❤️❤️</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" title="Suara" aria-label="Toggle Suara">🔊</button>
+        <button id="pauseBtn" class="icon-btn" title="Jeda" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Bar HP Bos (Khusus Babak 5) -->
+    <div id="bossHud" class="hidden">
+      <span class="boss-name">🦅 RAJA ELANG</span>
+      <div class="boss-bar-bg">
+        <div id="bossBarFill" class="boss-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- HUD Bawah: Peluru & Tombol Reload -->
+    <footer id="bottomHud" class="hidden">
+      <div class="ammo-panel">
+        <div id="ammoIcons" class="ammo-icons"></div>
+        <span id="ammoText" class="ammo-text">6 / 6</span>
+      </div>
+      <div id="comboDisplay" class="combo-badge hidden">COMBO x2</div>
+      <button id="reloadBtn" class="reload-btn">↻ RELOAD</button>
+    </footer>
+
+    <!-- Banner Cerita / Transisi Babak -->
+    <div id="storyBanner" class="story-banner hidden">
+      <h2 id="storyTitle">Babak 1: Pagi di Hutan</h2>
+      <p id="storyText">Tembak 8 bebek liar sebelum waktu habis!</p>
+    </div>
+
+    <!-- Layar Awal (Start Screen) -->
+    <section id="startScreen" class="overlay">
+      <div class="panel">
+        <p class="eyebrow">ARCADE BERBURU</p>
+        <h1>Pemburu Hutan</h1>
+        <p class="subtitle">
+          Tahan gelombang bebek liar dari pagi sampai senja. Jangan sampai kena burung putih yang dilindungi!
+        </p>
+
+        <div class="legend-grid">
+          <div class="legend-item">
+            <img src="assets/bebek.png" alt="Bebek Liar" />
+            <div><strong>Bebek Liar</strong><span>+10 Poin</span></div>
+          </div>
+          <div class="legend-item">
+            <img src="assets/burung-emas.png" alt="Burung Emas" />
+            <div><strong>Burung Emas</strong><span>+50 Poin</span></div>
+          </div>
+          <div class="legend-item danger">
+            <img src="assets/burung-langka.png" alt="Burung Langka" />
+            <div><strong>Burung Putih</strong><span>-1 Nyawa</span></div>
+          </div>
+          <div class="legend-item boss">
+            <img src="assets/bos-elang.png" alt="Bos Elang" />
+            <div><strong>Raja Elang</strong><span>Bos Babak 5</span></div>
+          </div>
+        </div>
+
+        <div class="start-actions">
+          <button id="startBtn" class="primary-btn">MULAI BERBURU</button>
+          <span class="high-note">Rekor Terbaik: <strong id="startHighScore">0</strong></span>
+        </div>
+
+        <p class="credit">Dibuat dan dikembangkan oleh Sururi Al Faruq</p>
+      </div>
+    </section>
+
+    <!-- Layar Pause -->
+    <section id="pauseScreen" class="overlay hidden">
+      <div class="panel small">
+        <h2>Permainan Dijeda</h2>
+        <div class="btn-row">
+          <button id="resumeBtn" class="primary-btn">Lanjut</button>
+          <button id="restartFromPauseBtn" class="secondary-btn">Ulangi</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Layar Selesai (Game Over / Menang) -->
+    <section id="endScreen" class="overlay hidden">
+      <div class="panel small">
+        <p id="endEyebrow" class="eyebrow">PERBURUAN SELESAI</p>
+        <h2 id="endTitle">Game Over</h2>
+        <p id="endMessage" class="subtitle"></p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span>Skor Akhir</span>
+            <strong id="finalScore">0</strong>
+          </div>
+          <div class="stat-box">
+            <span>Rekor Terbaik</span>
+            <strong id="finalHighScore">0</strong>
+          </div>
+          <div class="stat-box">
+            <span>Tepat Sasaran</span>
+            <strong id="finalHits">0</strong>
+          </div>
+          <div class="stat-box">
+            <span>Akurasi</span>
+            <strong id="finalAccuracy">0%</strong>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="playAgainBtn" class="primary-btn">Main Lagi</button>
+        </div>
+        <p class="credit">Dibuat dan dikembangkan oleh Sururi Al Faruq</p>
+      </div>
+    </section>
+
+    <!-- Peringatan Putar Layar (Khusus HP Portrait) -->
+    <div id="rotateHint" class="rotate-hint">
+      <div class="rotate-card">
+        <div class="rotate-icon">📱↻</div>
+        <h3>Putar Layar ke Landscape</h3>
+        <p>Game ini didesain untuk layar mendatar biar arena tembaknya luas.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
