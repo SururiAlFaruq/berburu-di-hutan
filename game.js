@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  // ===== KONFIGURASI ASET GAMBAR =====
+  // ===== KONFIGURASI ASET GAMBAR (folder assets/) =====
   const ASSET_PATHS = {
     bgPagi: "assets/bg-pagi.jpeg",
     bgSenja: "assets/bg-senja.jpeg",
@@ -379,7 +379,7 @@
   let height = 720;
   let dpr = 1;
   let state = "start";
-  let lastTime = 0;
+  let lastTime = performance.now();
   let rafId = null;
 
   let score = 0;
@@ -426,10 +426,26 @@
   let shotRings = [];
   let rainDrops = [];
 
+  function lockLandscape() {
+    const wrap = document.getElementById("game-wrapper");
+    if (wrap && wrap.requestFullscreen && !document.fullscreenElement) {
+      wrap
+        .requestFullscreen()
+        .then(() => {
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock("landscape").catch(() => {});
+          }
+        })
+        .catch(() => {});
+    } else if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock("landscape").catch(() => {});
+    }
+  }
+
   function resizeCanvas() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
+    width = window.innerWidth || document.documentElement.clientWidth || 1280;
+    height = window.innerHeight || document.documentElement.clientHeight || 720;
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -460,7 +476,7 @@
     const dy = pointer.y - baseY;
     const absDx = Math.max(40, Math.abs(dx));
     const rawAngle = Math.atan2(dy, absDx);
-    const targetTilt = Math.max(-0.42, Math.min(0.32, rawAngle - -0.62));
+    const targetTilt = Math.max(-0.42, Math.min(0.32, rawAngle + 0.62));
     hunter.aimTilt += (targetTilt - hunter.aimTilt) * 0.22;
 
     const rot = hunter.aimTilt - hunter.recoil * 0.14;
@@ -672,6 +688,9 @@
 
   function startGame() {
     SoundFX.unlock();
+    lockLandscape();
+    resizeCanvas();
+
     score = 0;
     lives = 3;
     ammo = MAX_AMMO;
@@ -707,6 +726,7 @@
     SoundFX.stopBGM();
     SoundFX.startBGM();
     lastTime = performance.now();
+    if (!rafId) rafId = requestAnimationFrame(loop);
   }
 
   function endGame(victory, reason = "") {
@@ -794,7 +814,6 @@
     shotRings.push({ x, y, r: 8, life: 0.22 });
     triggerShake(6.5, 0.12);
 
-    // 1. Cek kena proyektil serangan Bos Elang
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const pr = projectiles[i];
       if (Math.hypot(x - pr.x, y - pr.y) <= pr.radius + 16) {
@@ -809,7 +828,6 @@
       }
     }
 
-    // 2. Cek kena Bos Elang
     if (boss && boss.alive) {
       if (Math.hypot(x - boss.x, y - boss.y) <= boss.size * 0.46) {
         boss.hp--;
@@ -836,7 +854,6 @@
       }
     }
 
-    // 3. Cek burung biasa
     for (let i = birds.length - 1; i >= 0; i--) {
       const b = birds[i];
       if (b.dead) continue;
@@ -1346,17 +1363,18 @@
   }
 
   function loop(now) {
-    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
-    lastTime = now;
-    update(dt);
-    render();
+    try {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+      update(dt);
+      render();
+    } catch (_) {}
     rafId = requestAnimationFrame(loop);
   }
 
-  window.addEventListener("load", () => {
-    resizeCanvas();
-    if (rafId) cancelAnimationFrame(rafId);
-    lastTime = performance.now();
-    rafId = requestAnimationFrame(loop);
-  });
+  // Langsung jalankan canvas tanpa nunggu event "load"
+  resizeCanvas();
+  if (rafId) cancelAnimationFrame(rafId);
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(loop);
 })();
