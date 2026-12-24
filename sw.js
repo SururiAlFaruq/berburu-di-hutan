@@ -32,7 +32,6 @@ self.addEventListener("activate", (e) => {
   self.clients.claim();
 });
 
-// Network-first: selalu ambil versi terbaru kalau online, fallback cache kalau offline
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   e.respondWith(
